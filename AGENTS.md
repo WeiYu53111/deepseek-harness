@@ -2,6 +2,12 @@
 
 DeepSeek Harness is an all-plugin Cordis agent harness. Read [docs/architecture.md](docs/architecture.md) before changing `packages/`; follow [docs/AGENTS.md](docs/AGENTS.md) for documentation.
 
+## Source reading
+
+The articles in `docs/source-reading/` are notes based on reading this repository's source code. Keep all future source-reading notes in that directory and update the [reading index](docs/source-reading/README.zh.md) when adding a note.
+
+At the start of every Codex session in this repository, read the [current progress](docs/source-reading/README.zh.md#当前进度) before beginning work. Update it when the reading advances so the next session can pick up from the recorded point.
+
 ## Pre-stable APIs and released Session data
 
 Public APIs are pre-stable; update every consumer. Follow [version/status](docs/session-format-status.md) and [type acknowledgements](docs/cookbook/reviewing-persistence-type-changes.md). [Adjacent migration](.agents/notes/implemented/architecture/2026-08-31-released-session-format-migrations.md) may add a version-named successor but never move, overwrite, or delete committed generations; predecessors imply neither fallback nor downgrade support. SQLite uses monotonic `SCHEMA_VERSION`.

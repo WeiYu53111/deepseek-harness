@@ -30,7 +30,49 @@ corepack pnpm dsh web --patch ./scratch-plugin/cordis.yml
 
 ## 3. 注册工具，从页面验证调用
 
-将 `my-plugin.ts` 替换为官方教程里的 `greet` 实现，沿用同一份补丁并重启。实现通过 `inject = ['tools']` 等待工具服务，再在 `apply(ctx)` 中注册工具。工具的 `parameters` 声明输入，`execute(args)` 计算返回值，`output.render` 把返回值转换成模型可读的内容。[开发一个工具及完整代码](../user/develop/basic/tool.zh.md)
+将 `scratch-plugin/src/my-plugin.ts` 替换为下面的实现，沿用同一份补丁并重启。示例改编自[开发一个工具](../user/develop/basic/tool.zh.md)。
+
+```text
+import type { Context } from '@deepseek-ai/cordis'
+import { defineTool } from '@deepseek-ai/dsh-tools'
+
+export const name = 'greet-tool'
+export const inject = ['tools']
+
+export function apply(ctx: Context) {
+  const tool = defineTool({
+    name: 'greet',
+    description: 'Greet someone by name.',
+    parameters: {
+      name: { type: 'string', required: true, description: 'The name to greet' },
+    },
+    output: {
+      schema: { type: 'string' },
+      render: (_args, value) => [{ type: 'text', text: value }],
+    },
+    async execute(args) {
+      return `Hello, ${args.name}!`
+    },
+  })
+  ctx.effect(() => ctx.tools.register(tool))
+}
+```
+
+### 启动时注册工具
+
+`import type` 引入用于检查 `ctx` 的类型。`defineTool` 是运行时调用的函数。外层的 `greet-tool` 是 Cordis 插件名，内层的 `greet` 是模型调用时使用的工具名。
+
+`inject = ['tools']` 声明插件依赖工具服务。服务就绪后，Cordis 执行 `apply(ctx)`，创建工具定义并注册它。`register()` 返回取消注册的函数，`ctx.effect()` 让 Cordis 在卸载插件时调用该函数。
+
+### 调用时校验参数、执行并整理结果
+
+`description` 帮助模型选择工具。`parameters` 声明输入对象必须包含字符串字段 `name`。Harness 在执行前校验模型提交的参数，TypeScript 也能从定义推导出 `args.name` 的类型。
+
+当模型传入 `{ name: 'Ada' }` 时，`execute(args)` 返回 `Hello, Ada!`。输出的 `schema` 声明结果是字符串，`render(_args, value)` 将这个结果包装为 `[{ type: 'text', text: 'Hello, Ada!' }]`，供模型读取。`_args` 是本次调用的参数，这个例子只需要第二个参数 `value`。
+
+### 在 Web 会话中验证
+
+可以先在 `ctx.effect()` 所在行打断点，确认启动时注册了工具，再用下面的步骤观察调用时的断点。
 
 打开 Web 并发送 `Use the greet tool to greet Ada.`。在 VS Code 中给 `execute(args)` 打断点。模型发出工具调用时，应该能观察到 `args.name === 'Ada'`，工具结果为 `Hello, Ada!`。只看到模型回复问候语时，以工具调用记录或断点命中确认是否真的执行了工具。
 
