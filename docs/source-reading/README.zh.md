@@ -4,7 +4,7 @@
 
 ## 当前进度
 
-笔记已整理到第 8 篇[第一个二次开发练习](08-first-extension.zh.md)。当前阅读入口是 [Cordis 配置说明](../user/develop/basic/config.zh.md)，可以对照第 8 篇查看配置如何加载自定义插件。
+笔记已整理到第 8 篇的[插件配置与对象语法](08-first-extension.zh.md#4-插件配置与对象语法)，记录了 Zod 校验、对象属性名和工具输出的区别。配合 [Cordis 配置说明](../user/develop/basic/config.zh.md) 阅读。
 
 ## 阅读顺序
 

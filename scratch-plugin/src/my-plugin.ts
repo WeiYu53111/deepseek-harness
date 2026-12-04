@@ -1,11 +1,16 @@
 import type { Context } from '@deepseek-ai/cordis'
 import { defineTool } from '@deepseek-ai/dsh-tools'
+import { z } from 'zod'
 
 export const name = 'greet-tool'
 export const inject = ['tools']
 
-export function apply(ctx: Context) {
-  ctx.tools.register(defineTool({
+export const Config = z.object({
+  greeting: z.string().default('Hello'),
+})
+
+export function apply(ctx: Context, config: z.output<typeof Config>) {
+  const tool = defineTool({
     name: 'greet',
     description: 'Greet someone by name.',
     parameters: {
@@ -16,7 +21,8 @@ export function apply(ctx: Context) {
       render: (_args, value) => [{ type: 'text', text: value }],
     },
     async execute(args) {
-      return `Hello, ${args.name}!`
+      return `${config.greeting}, ${args.name}!`
     },
-  }))
+  })
+  ctx.effect(() => ctx.tools.register(tool))
 }

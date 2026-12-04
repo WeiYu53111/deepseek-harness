@@ -76,6 +76,43 @@ export function apply(ctx: Context) {
 
 打开 Web 并发送 `Use the greet tool to greet Ada.`。在 VS Code 中给 `execute(args)` 打断点。模型发出工具调用时，应该能观察到 `args.name === 'Ada'`，工具结果为 `Hello, Ada!`。只看到模型回复问候语时，以工具调用记录或断点命中确认是否真的执行了工具。
 
-## 4. 把练习换成自己的功能
+## 4. 插件配置与对象语法
+
+### Zod 怎样校验配置？
+
+Zod 是运行时校验库。`z.object({...})` 描述配置对象，`z.string()` 要求字段是字符串，接着调用 `.default('Hello')` 为缺少的值提供默认值。可以在 Node.js 或 TypeScript 中用 `parse()` 单独观察校验结果。
+
+```text
+import { z } from 'zod'
+
+export const Config = z.object({
+  greeting: z.string().default('Hello'),
+})
+
+Config.parse({ greeting: 'Hi' }) // { greeting: 'Hi' }
+Config.parse({})                 // { greeting: 'Hello' }
+Config.parse({ greeting: 123 }) // 抛出校验错误
+```
+
+练习插件导出的 `Config` 是校验规则。`apply(ctx, config)` 收到校验后的配置数据，`z.output<typeof Config>` 从规则推导出这份数据的 TypeScript 类型。`scratch-plugin/cordis.yml` 在插件条目的 `config` 下设置 `greeting: Hi`，工具的 `execute()` 通过 `config.greeting` 读取前缀。[插件配置说明](../user/develop/basic/config.zh.md)
+
+### 为什么 `greeting` 可以直接写在冒号前？
+
+JavaScript 对象字面量允许用标识符写属性名。解析器把 `{ greeting: 值 }` 中冒号左边的 `greeting` 读作属性键 `"greeting"`，只对冒号右边的表达式求值。因此写校验规则时，无需先声明 `greeting` 变量。
+
+```js
+const greeting = 'Hi'
+
+const a = { greeting: 1 }   // 键名是 "greeting"
+const b = { "greeting": 1 } // 与 a 的写法等价
+const c = { greeting }     // 简写，等价于 { greeting: greeting }
+const d = { [greeting]: 1 } // 方括号内求值，键名是 "Hi"
+```
+
+### `output.render` 在什么时候执行？
+
+插件加载时，配置规则处理 YAML 中的 `greeting`。调用工具时，模型提供 `name`，`execute()` 用这两个值拼出问候语。`output.schema` 声明返回值为字符串，`render(_args, value)` 接收调用参数和返回值，把字符串包装成模型可读的文本块。例如配置为 `Hi`、参数为 `{ name: 'Ada' }` 时，`value` 是 `'Hi, Ada!'`，文本块是 `{ type: 'text', text: 'Hi, Ada!' }`。
+
+## 5. 把练习换成自己的功能
 
 可以先把问候逻辑换成一个只读业务查询，明确它接收什么参数、返回什么数据，以及查询失败时如何报告。需要让多个工具复用同一套业务逻辑时，再查阅 Cordis 的服务注册和依赖注入。[工具编写参考](../cookbook/adding-a-tool.zh.md) · [Cordis 服务教程](../cordis-tutorial/03-services.zh.md)
